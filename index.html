@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>120° Color Grading Calculator</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--ink:#20242a;--muted:#69717d;--line:#dce0e6;--accent:#287b62}
+@media(prefers-color-scheme:dark){:root{--bg:#17191d;--card:#22262c;--ink:#f2f4f7;--muted:#aab2bd;--line:#3a414b;--accent:#54b894}}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:680px;margin:auto}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin:14px 0;box-shadow:0 4px 18px #0000000a}
+h1{font-size:1.55rem;margin:0 0 5px}h2{font-size:1.05rem;margin:0 0 14px}.muted{color:var(--muted);font-size:.9rem}
+.value{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);margin:12px 0}
+input[type=number]{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.swatch{height:56px;border-radius:10px;margin-bottom:9px}
+.tile{background:var(--bg);padding:12px;border-radius:12px;min-width:0}.tile small{display:block;color:var(--muted)}
+.degrees{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums}
+fieldset{border:0;padding:0;margin:0}label.choice{display:flex;align-items:flex-start;gap:10px;padding:9px 0;cursor:pointer}input[type=radio]{accent-color:var(--accent);margin-top:4px}
+.result{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.result:last-child{border:0}
+.dot{width:42px;height:42px;border-radius:10px;flex:none}.result .meta{flex:1}.result strong{display:block}.result small{color:var(--muted)}
+.result .deg{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+button{border:0;border-radius:10px;padding:11px 14px;background:var(--accent);color:white;font:600 .95rem inherit;cursor:pointer}
+button.secondary{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1}
+.note{font-size:.82rem;color:var(--muted);margin:12px 0 0}
+@media(max-width:480px){body{padding:14px}.card{padding:17px}.grid{gap:7px}.tile{padding:9px}.degrees{font-size:1.15rem}}
+</style>
+</head>
+<body>
+<main>
+<section class="card"><h1>120° Color Grading Calculator</h1><div class="muted">Choose any starting hue. The other two hues are calculated automatically, each 120° apart.</div></section>
+<section class="card"><h2>Starting hue</h2><div class="value" id="startValue">35°</div><input id="hueSlider" type="range" min="0" max="359" step="1" value="35" aria-label="Starting hue"><div class="ends"><span>0°</span><span>180°</span><span>359°</span></div><label class="muted" for="hueNumber">Enter a hue (0–359°)</label><input id="hueNumber" type="number" min="0" max="359" step="1" value="35"></section>
+<section class="card"><h2>Calculated hues</h2><div class="grid" id="calculated"></div></section>
+<section class="card"><h2>Assign the starting color to</h2><fieldset>
+<label class="choice"><input type="radio" name="assignment" value="highlights" checked> <span><strong>Highlights</strong><br><span class="muted">Warm-highlight approach</span></span></label>
+<label class="choice"><input type="radio" name="assignment" value="midtones"> <span><strong>Midtones</strong><br><span class="muted">Warm-midtone approach</span></span></label>
+<label class="choice"><input type="radio" name="assignment" value="shadows"> <span><strong>Shadows</strong><br><span class="muted">Creative alternative</span></span></label>
+</fieldset></section>
+<section class="card"><h2>Your application settings</h2><div id="settings"></div><div class="actions"><button id="copyAll">Copy all settings</button><button class="secondary" id="reset">Reset</button></div><p class="note">Hue values are exact mathematical positions. Adjust saturation or strength independently in DxO PhotoLab or Greycard; the numerical scales and color rendering differ between applications.</p><p class="note" id="status" role="status" aria-live="polite"></p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const labels=["Shadows","Midtones","Highlights"];let start=35,assignment="highlights";
+function color(h){return `hsl(${h} 48% 52%)`}
+function tonalValues(){
+ const hues=[start,(start+120)%360,(start+240)%360];
+ if(assignment==="highlights")return {Shadows:hues[2],Midtones:hues[1],Highlights:hues[0]};
+ if(assignment==="midtones")return {Shadows:hues[2],Midtones:hues[0],Highlights:hues[1]};
+ return {Shadows:hues[0],Midtones:hues[2],Highlights:hues[1]};
+}
+function update(){
+ $("startValue").textContent=start+"°";$("hueSlider").value=start;$("hueNumber").value=start;
+ const hues=[start,(start+120)%360,(start+240)%360];
+ $("calculated").innerHTML=[["First",hues[0]],["Second",hues[1]],["Third",hues[2]]].map(([n,h])=>`<div class="tile"><div class="swatch" style="background:${color(h)}"></div><small>${n}</small><div class="degrees">${h}°</div></div>`).join("");
+ const tonal=tonalValues();
+ $("settings").innerHTML=labels.map(label=>`<div class="result"><div class="dot" style="background:${color(tonal[label])}"></div><div class="meta"><strong>${label}</strong><small>Hue</small></div><div class="deg">${tonal[label]}°</div><button class="secondary copyOne" data-hue="${tonal[label]}" aria-label="Copy ${label} hue">Copy</button></div>`).join("");
+ document.querySelectorAll(".copyOne").forEach(b=>b.addEventListener("click",()=>copyText(b.dataset.hue+"°")));
+}
+function copyText(t){
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(()=>$("status").textContent="Copied.").catch(()=>fallback(t));}
+ else fallback(t);
+}
+function fallback(t){const el=document.createElement("textarea");el.value=t;document.body.appendChild(el);el.select();try{document.execCommand("copy");$("status").textContent="Copied."}catch(e){$("status").textContent="Copy unavailable; select and copy manually."}el.remove();}
+$("hueSlider").addEventListener("input",e=>{start=+e.target.value;update()});
+$("hueNumber").addEventListener("change",e=>{start=Math.max(0,Math.min(359,Math.round(Number(e.target.value)||0)));update()});
+document.querySelectorAll('input[name="assignment"]').forEach(r=>r.addEventListener("change",e=>{assignment=e.target.value;update()}));
+$("copyAll").addEventListener("click",()=>{const t=tonalValues();copyText(`120° Color Grading\nStarting hue: ${start}°\nShadows: ${t.Shadows}°\nMidtones: ${t.Midtones}°\nHighlights: ${t.Highlights}°`)});
+$("reset").addEventListener("click",()=>{start=35;assignment="highlights";document.querySelector('input[name="assignment"][value="highlights"]').checked=true;update();$("status").textContent="Reset to the 35° example."});
+update();
+</script>
+</body>
+</html>
